@@ -13,6 +13,16 @@
 
 Proyek ini mencakup seluruh siklus R&D Computer Vision: persiapan & augmentasi dataset citra, perancangan arsitektur **5-Block 2D CNN**, pelatihan dengan *custom early stopping*, konversi/kompresi bobot dari `.keras`/`.h5` (`3.39 MB`) menjadi `.tflite` (`1.11 MB` — kompresi **3×**), hingga integrasi langsung ke aplikasi Android melalui **Android ML Model Binding**.
 
+
+### Permasalahan
+1. **Kesulitan Pembelajaran & Identifikasi Mandiri:** Pelajar maupun masyarakat umum sering kesulitan mengenali dan membedakan 20 karakter dasar Aksara Jawa (*Carakan*) yang memiliki kemiripan bentuk lengkungan, terutama pada tulisan tangan yang bervariasi.
+2. **Keterbatasan Akses Evaluasi Cepat:** Proses verifikasi bacaan/tulisan Aksara Jawa secara manual memerlukan pendampingan pengajar dan belum banyak alat bantu pengenalan visual yang akurat di perangkat mobile.
+3. **Ketergantungan Internet pada Model Cloud:** Menjalankan model deep learning di server eksternal menimbulkan latensi dan tidak dapat digunakan secara *offline* di lingkungan sekolah atau lapangan.
+
+### Tujuan
+- Membangun model **2D CNN** yang akurat (`>= 95%` validation accuracy) dan tahan terhadap variasi rotasi, ukuran, serta kemiringan tulisan tangan Aksara Jawa.
+- Mengompresi model terlatih menjadi **TensorFlow Lite (`.tflite`, `1.11 MB`)** agar dapat berjalan secara **offline & real-time (*on-device*)** di aplikasi Android sebagai media bantu pembelajaran dan pelestarian Aksara Jawa.
+
 ---
 
 ## 2. Key Features
