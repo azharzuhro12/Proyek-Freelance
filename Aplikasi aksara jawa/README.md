@@ -11,26 +11,36 @@
 
 **Aksara Jawa Recognition App** adalah sistem **Computer Vision & Deep Learning** end-to-end untuk mengklasifikasikan 20 karakter dasar **Aksara Jawa (*Carakan*)** dari citra tulisan tangan/cetak dan menerapkannya secara *on-device* (offline, latensi rendah) pada aplikasi mobile **Android (Kotlin)** menggunakan **TensorFlow Lite (TFLite)**.
 
-Proyek ini mencakup seluruh siklus R&D Computer Vision: persiapan & augmentasi dataset citra, perancangan arsitektur **5-Block 2D CNN**, pelatihan dengan *custom early stopping*, konversi/kompresi bobot dari / () menjadi  ( — kompresi **3×**), hingga integrasi langsung ke aplikasi Android melalui **Android ML Model Binding**.
+Proyek ini mencakup seluruh siklus R&D Computer Vision: persiapan & augmentasi dataset citra, perancangan arsitektur **5-Block 2D CNN**, pelatihan dengan *custom early stopping*, konversi/kompresi bobot dari `.keras`/`.h5` (`3.39 MB`) menjadi `.tflite` (`1.11 MB` — kompresi **3×**), hingga integrasi langsung ke aplikasi Android melalui **Android ML Model Binding**.
 
 ---
 
 ## 2. Key Features
 
 - **20-Class Aksara Jawa Classification:** Mengenali 20 karakter dasar Aksara Jawa (*Ha, Na, Ca, Ra, Ka, Da, Ta, Sa, Wa, La, Pa, Dha, Ja, Ya, Nya, Ma, Ga, Ba, Tha, Nga*).
-- **Custom 5-Block 2D CNN Architecture:** Dirancang ringan untuk citra *grayscale*  dengan regularisasi  untuk mencegah *overfitting*.
-- **High Generalization Accuracy:** Mencapai ** training accuracy** dan ** validation accuracy** () hanya dalam 17 epoch.
-- **On-Device Android Edge Deployment:** Model diekspor ke  () dan diintegrasikan langsung di  untuk inferensi *offline* tanpa memerlukan server eksternal.
+- **Custom 5-Block 2D CNN Architecture:** Dirancang ringan untuk citra *grayscale* `224×224×1` dengan regularisasi `Dropout(0.5)` untuk mencegah *overfitting*.
+- **High Generalization Accuracy:** Mencapai **`95.21%` training accuracy** dan **`95.39%` validation accuracy** (`val_loss = 0.1825`) hanya dalam 17 epoch.
+- **On-Device Android Edge Deployment:** Model diekspor ke `model_aksara.tflite` (`1.11 MB`) dan diintegrasikan langsung di `aksarajawaapp/app/src/main/ml/` untuk inferensi *offline* tanpa memerlukan server eksternal.
 
 ---
 
 ## 3. Model Architecture
 
+```text
+Input (224 x 224 x 1, Grayscale, Rescaled 1/255)
+  ├── Conv2D(16, 3x3, ReLU) -> MaxPool2D(2x2)
+  ├── Conv2D(32, 3x3, ReLU) -> MaxPool2D(2x2)
+  ├── Conv2D(32, 3x3, ReLU) -> MaxPool2D(2x2)
+  ├── Conv2D(64, 3x3, ReLU) -> MaxPool2D(2x2)
+  ├── Conv2D(64, 3x3, ReLU) -> MaxPool2D(2x2)
+  ├── Flatten -> Dropout(0.5)
+  ├── Dense(128, ReLU)
+  └── Dense(20, Softmax) -> 20 Aksara Jawa Classes
+```
 
-
-- **Loss Function:** 
-- **Optimizer:** 
-- **Callback:**  (otomatis berhenti saat  dan )
+- **Loss Function:** `categorical_crossentropy`
+- **Optimizer:** `Adam`
+- **Callback:** `CustomEarlyStopping` (otomatis berhenti saat `accuracy >= 0.95` dan `val_accuracy >= 0.95`)
 
 ---
 
@@ -38,10 +48,10 @@ Proyek ini mencakup seluruh siklus R&D Computer Vision: persiapan & augmentasi d
 
 | Parameter | Detail |
 | :--- | :--- |
-| **Total Citra** |  gambar *grayscale* () |
-| **Train / Test Split** |  training ·  testing |
-| **Jumlah Kelas** |  kelas karakter Aksara Jawa (*Carakan*) |
-| **Augmentasi Training** | , , ,  |
+| **Total Citra** | `4.787` gambar *grayscale* (`224×224×1`) |
+| **Train / Test Split** | `3.488` training · `1.299` testing |
+| **Jumlah Kelas** | `20` kelas karakter Aksara Jawa (*Carakan*) |
+| **Augmentasi Training** | `rescale=1/255`, `rotation_range=20°`, `zoom_range=0.2`, `shear_range=0.1` |
 
 ---
 
@@ -49,31 +59,44 @@ Proyek ini mencakup seluruh siklus R&D Computer Vision: persiapan & augmentasi d
 
 | Metrik | Nilai Aktual (Epoch 17) |
 | :--- | :---: |
-| **Training Accuracy** | **** |
-| **Training Loss** |  |
-| **Validation / Test Accuracy** | **** |
-| **Validation / Test Loss** | **** |
-| **Ukuran Model (Keras → TFLite)** |  → **** (*kompresi ~3× untuk edge mobile*) |
+| **Training Accuracy** | **`95.21%`** |
+| **Training Loss** | `0.1441` |
+| **Validation / Test Accuracy** | **`95.39%`** |
+| **Validation / Test Loss** | **`0.1825`** |
+| **Ukuran Model (Keras → TFLite)** | `3.39 MB` → **`1.11 MB`** (*kompresi ~3× untuk edge mobile*) |
 
 ---
 
 ## 6. Project Structure
 
-
+```text
+Aplikasi aksara jawa/
+├── aksara jawa Clasification/
+│   ├── Clasification_Aksara_Jawa.ipynb     # Eksperimen baseline CNN
+│   ├── Clasification_Aksara_Jawa_1.ipynb   # Training final (95.39% val accuracy) & ekspor model
+│   ├── model.h5                            # Bobot model format HDF5 (3.39 MB)
+│   └── model.keras                         # Bobot model format Keras native (3.39 MB)
+├── aksarajawaapp/                          # Proyek Android Studio (Kotlin / Gradle)
+│   └── app/src/main/
+│       ├── ml/model_aksara.tflite          # Model TensorFlow Lite terkompresi (1.11 MB)
+│       ├── java/                           # Logika aplikasi & inferensi ML Model Binding
+│       └── res/                            # UI layout & resource Android
+└── README.md
+```
 
 ---
 
 ## 7. How to Run
 
 ### A. Training & Evaluasi Model (Python / Jupyter)
-1. Buka  di Jupyter Notebook atau Google Colab.
-2. Siapkan folder  dan  berisi 20 subfolder kelas Aksara Jawa.
-3. Jalankan seluruh sel untuk melatih CNN, mengevaluasi akurasi/loss, dan mengekspor , , serta .
+1. Buka `aksara jawa Clasification/Clasification_Aksara_Jawa_1.ipynb` di Jupyter Notebook atau Google Colab.
+2. Siapkan folder `datasetv4/training` dan `datasetv4/testing` berisi 20 subfolder kelas Aksara Jawa.
+3. Jalankan seluruh sel untuk melatih CNN, mengevaluasi akurasi/loss, dan mengekspor `model.keras`, `model.h5`, serta `model_aksara.tflite`.
 
 ### B. Menjalankan Aplikasi Android
-1. Buka folder  menggunakan **Android Studio**.
-2. Sinkronisasi Gradle ().
-3. Jalankan pada emulator atau perangkat Android fisik ().
+1. Buka folder `aksarajawaapp/` menggunakan **Android Studio**.
+2. Sinkronisasi Gradle (`Sync Project with Gradle Files`).
+3. Jalankan pada emulator atau perangkat Android fisik (`Run > Run app`).
 
 ---
 
